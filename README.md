@@ -1,13 +1,12 @@
 # Dippo: A Diphone Speech Synthesiser
 
-Dippo is a lightweight concatenative diphone speech synthesiser.
+Dippo is a lightweight concatenative diphone speech synthesizer.
 
-This current version has been rewritten from scratch using C++ 17.
+This current version has been rewritten from scratch using C++.
 
+## Overview & Core Concepts
 
-## Technical Overview & Core Concepts
-
-Dippo is built completely from scratch using a concatenative diphone layout:
+Dippo is built completely from scratch using a concatenative diphone approach:
 
 • **Phonemes vs. Diphones:** A phoneme is the smallest unit of sound that distinguishes one word from another (English features 44 baseline phonemes). Phonemes capture "steady-state" sounds. A diphone is a sound unit composed of two adjacent partial phonemes i.e. the second half of the first phoneme and the first half of the second phoneme and so captures the acoustic transition from the middle of one phoneme to the middle of the next. The synthesizer uses a set of pre-recorded diphone sound samples and concatenates diphone audio to produce speech output for a given text input.
 
@@ -23,14 +22,12 @@ Source Directory Layout
 
 ```
 dippo/
-├── main.cp              # Application entry point
-├── text_processor.cpp   # Text normalisation and number expansion
-├── text_processor.h        
+├── main.cp              # Application entry point     
 ├── g2p_engine.cpp      # Lookup word diphone mapping and Grapheme-to-Phoneme engine
 ├── g2p_engine.h        
 ├── diphone.c           # Embedded audio waveform data and acoustic indexing arrays
 ├── diphone.h           
-├── synthesizer.c       # Overlap-add audio concatenation and vocoder execution
+├── synthesizer.c       # OLA and PSOLA vocoder execution
 ├── synthesizer.h       
 └── Makefile            # Build project
 ```
@@ -57,18 +54,17 @@ The  predict functions `predictA` through `predictZ` functions are the pronuncia
 
 ```
 std::string Dictionary::predictA(char p, char c, char n, char nn, char nnn) {
-	(void)p; (void)c; (void)n; (void)nn; (void)nnn; // Suppress unused parameter warnings
-    // 1. Magic E (Lake, Bake, Fate, Ale)
-    if (n != '_' && nn == 'e' && nnn == '_') return "ey";
-
-    // 2. Common Vowel Neighbours 
-    if (n == 'i' || n == 'y') return "ey";
-    if (n == 'r' || n == 'h' || n == 'w') return "aa";
-
-    // 3. The "Apple" logic
-    if (n == 'l' || n == 'p' || n == 'c' || n == 'd') return "ae";
-
-    // 4. Fallback
+    (void)p;
+    (void)c;
+    // Long A: a + consonant + final e, as in cake and name.
+    if (n != '_' && nn == 'e' && nnn == '_') {
+        return "ey";
+    }
+    // Common ar pattern: car, star.
+    if (n == 'r') {
+        return "aa";
+    }
+    // Short-A fallback: cat, bag, map.  
     return "ae";
 }
 ```
@@ -77,11 +73,55 @@ The patterns in the predict rules were learned from the [CMU Pronouncing Diction
 
 The G2P engine while not perfect always tries to achieve a pronunciation for a word not in the dictionary (unknown word).
 
-
 ## Synthesizer & Vocoder (synthesizer.cpp)
 
-The vocoder is the component responsible for taking a diphone sequence and generating the final audio samples. This C++ version of Dippo uses the  **overlap-add** (OLA) method to concatenate the recorded diphone raw audio units. OLA smooths the joins between recorded diphone units to eliminate audible clicks and digital discontinuities. At each diphone boundary join, it overlaps a short trailing tail of the outgoing unit with the opening segment of the incoming unit using complementary cross-fade windows.
+The vocoder is the component responsible for taking a diphone sequence and generating the final audio samples.  Dippo uses the  **overlap-add** (OLA) method by default to concatenate the recorded diphone raw audio units. OLA smooths the joins between recorded diphone units to eliminate audible clicks and digital discontinuities. At each diphone boundary join, it overlaps a short trailing tail of the outgoing unit with the opening segment of the incoming unit using complementary cross-fade windows.
 
+Dippo version 0.4.3 includes a PSOLA (Pitch-Synchronous Overlap-Add) algorithm.  The OLA method windows audio at fixed intervals. The PSOLA method windows audio dynamically, centering each frame precisely on a pitch mark (glottal pulse epoch).
+
+##  PSOLA
+
+In speech synthesis, prosody is the rhythm, melody, and phrasing of spoken language, everything beyond the raw vowel and consonant sounds themselves. It is what makes a voice sound like a human conveying meaning rather than a robot reading a flat list of phonetic symbols.
+
+The Three Pillars of Prosody
+
+1. Intonation (Pitch Melody) 
+
+* This is how a speaker's pitch rises and falls across a sentence (e.g., rising slightly to show more information is coming, and dropping at the end to signal a full stop).
+
+* In the code this handled by PSOLA and the buildIntonationContour() method. The buildIntonationContour() generates the target frequency curve (145 Hz down to 110 Hz), and vocoderPsola() physically alters the spacing between glottal pitch pulses to bend the speaker's voice to match that melody.
+
+2. Rhythm & Duration (Timing) 
+
+* Stretching or compressing syllables to give sentences a natural cadence, especially final lengthening of a phrase, where humans naturally slow down on the last syllable before a pause or period.
+
+* In the code rhythm and duration are handled by PSOLA localTempo. The if (dIdx + 2 >= diphones.size()) localTempo *= 0.88f; slows down the final two diphones by 12%, giving the end of the announcement a natural, unhurried finish.
+
+3. Phrasing & Pauses 
+
+* Breaking long strings of information into digestible chunks so the listener's brain can process separate ideas (such as separating the date from the event title and time).
+
+* In the code phrasing and pauses are handled by comma pauses (pau_pau). The synthesizer speak function inserts "pau_pau" at commas and periods to create silent breathing spaces and triggers buildIntonationContour() to reset the pitch arc for the next clause.
+
+The **Pitch-Synchronous Overlap-and-Add (PSOLA)** algorithm is a speech synthesis technique used to modify the **pitch** and **duration** of diphone-based speech segments while preserving naturalness. It works by:
+
+1. **Pitch Marking**:
+
+   - The input waveform is analyzed using an **AMDF (Average Magnitude Difference Function)** algorithm to detect pitch periods.
+   - These periods are marked as **epochs** (instantaneous points of maximum excitation in the vocal tract).
+   - Epochs define where each pitch cycle begins, enabling precise manipulation.
+
+2. **Time-Pitch Modification**:
+
+   - For **time-stretching**, epochs are spaced further apart or closer together.
+   - For **pitch-shifting**, the spacing between epochs is adjusted while maintaining waveform integrity.
+   - A **triangular window** is applied around each epoch to smoothly overlap and add segments.
+
+3. **Overlap-and-Add (OLA)**:
+   - Adjacent pitch periods are overlapped with a fading window to avoid discontinuities.
+   - The amplitude scaling factor (`av`) controls loudness, while the tempo factor adjusts speed.
+
+The main feature of PSOLA is that it preserves natural speech quality by synchronising modifications to natural pitch cycles.
 
 ## Compilation & Usage
 
@@ -105,70 +145,45 @@ Compile the project using the Makefile which should be located in the source cod
 
 ## Practical Verification Examples
 
+1. **Baseline Example**
+
 ```
-./dippo
-Speech Synthesizer - Type text to speak (type 'quit' to exit)
-
-Enter text to speak: Dippo, is not a hippo!
-Input text: "Dippo, is not a hippo!"
-Processed Text: "dippo  is not a hippo "
-Word: is Phonemes: pau_ih ih_s s_pau 
-Word: not Phonemes: pau_n n_aa aa_t t_pau 
-Word: a Phonemes: pau_ae ae_pau 
-Audio saved to diphone_out.wav
-Playing audio in background...
-Playing WAVE 'diphone_out.wav' : Signed 16 bit Little Endian, Rate 16000 Hz, Mono
-
-Enter text to speak: Tuesday 11th November
-Input text: "Tuesday 11th November"
-Processed Text: "tuesday  eleventh november"
-Audio saved to diphone_out.wav
-Playing audio in background...
-Playing WAVE 'diphone_out.wav' : Signed 16 bit Little Endian, Rate 16000 Hz, Mono
-
-Enter text to speak: The time is 21:17
-Input text: "The time is 21:17"
-Processed Text: "the time is  twenty one  seventeen"
-Word: time Phonemes: pau_t t_ay ay_m m_pau 
-Word: is Phonemes: pau_ih ih_s s_pau 
-Audio saved to diphone_out.wav
-Playing audio in background...
-Playing WAVE 'diphone_out.wav' : Signed 16 bit Little Endian, Rate 16000 Hz, Mono
-
-Enter text to speak: Visit London
-Input text: "Visit London"
-Processed Text: "visit london"
-Word: visit Phonemes: pau_v v_ih ih_s s_ih ih_t t_pau 
-Word: london Phonemes: pau_l l_aa aa_n n_d d_aa aa_n n_pau 
-Audio saved to diphone_out.wav
-Playing audio in background...
-Playing WAVE 'diphone_out.wav' : Signed 16 bit Little Endian, Rate 16000 Hz, Mono
-
-Enter text to speak: 
+./dippo "hello world" -tempo 1.2
+./dippo "dippo, is not a hippo" --psola --tempo 1.7
+./dippo --help
+./dippo --version
+```
+The help argument shows how to use the audio options.
+```
+./dippo --help
+Dippo - diphone speech synthesiser
+Usage: dippo "Phrase Text" [options]
+Options:
+  --tempo VALUE  Set tempo (default: 1.5)
+  --psola        Use the PSOLA algorithm
+  --version       Print version information
+  --help          Print this help
 ```
 
-These examples demonstrate:
+2. **Date Phrase Example**
 
-1. **Baseline Text and Pre-processing Verification**
+```
+./dippo "Monday fourteenth December, Uncle Fred's birthday" --psola --tempo 1.7
+```
+Prosody is handled by both the PSOLA algorithm and the comma pauses used in the synthesizer speak function both working together.
 
-Use a  phrase line "Dippo, is not a Hippo!" to confirm that puncuations do not prevent speech.
-
-
-2. **Automatic Date Transformation**
-
-Use a phrase like "Friday 30th October" to confirm that 30th is expanded.
-
-
-3. **Time**
-
-A phrase like "the time is 11:47" can be used.
-
-
-4. **Unknown word (G2P Engine)**
+3. **Unknown word (G2P Engine)**
 
 When dippo encounters a word not in the dictionary (unknown word) it uses the G2P engine to predict its pronunciation.
-The word "London"  is not in the dictionary and so is an unknown word. Use the phrase "Visit London" to check how the G2P engine pronouces the word London
+The word "London"  is not in the dictionary and so is an unknown word. Use the phrase "Visit London" to check how the G2P engine pronounces the word London
 
+```
+./dippo "visit London" --psola --tempo 1.7
+```
+
+## Speak Calendar
+
+The dippo code base is used in the Gtk4 [Speak Calendar](https://github.com/crispinprojects/speakcalendar) project.
 
 ## License
 
@@ -191,8 +206,8 @@ Active.
 
 * [Speech Synthesis](https://www.youtube.com/watch?v=eDjtEsOvouM&t=1459s) CMU Low resource NLP Bootcamp 2020  *Author:* Professor Alan W Black 
 
-* Development managed using the [Geany](https://www.geany.org/) IDE
+* Development managed using the [KATE](https://kate-editor.org/en-gb/) IDE. Kate is a feature-packed text editor for Linux, Windows and macOS, with syntax highlighting, multi-cursor editing and plugins.
 
-* [Talk Calendar](https://github.com/crispinprojects/talkcalendar)
+* [Speak Calendar](https://github.com/crispinprojects/speakcalendar)
 
 

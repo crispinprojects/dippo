@@ -2,56 +2,82 @@
   * Copyright 2026 Alan Crispin <crispinalan@gmail.com>
   * SPDX-License-Identifier: GPL-2.0-or-later
   */
-#include <iostream>
-#include "g2p_engine.h"
-#include "synthesizer.h"
-#include "text_processor.h"  // Include our new C++ header
-#include <string>
-#include <vector>
+ #include <iostream>
+ #include <string>
+ #include <vector>
+ #include <stdexcept>
 
-int main(int argc, char* argv[]) {
-    // Create instances
-    Dictionary m_voiceDict;
-    Synthesizer m_engine;
+ #include "g2p_engine.h"
+ #include "synthesizer.h"
 
-    // Check if command line arguments are provided
-    if (argc < 2) {
-        std::cout << "Speech Synthesizer - Type text to speak (type 'quit' to exit)" << std::endl;
+ void print_help() {
+     std::cout
+     << "Dippo - diphone speech synthesiser\n"
+     << "Usage: dippo \"Phrase Text\" [options]\n"
+     << "Options:\n"
+     << "  --tempo VALUE  Set tempo (default: 1.5)\n"
+     << "  --psola        Use the PSOLA algorithm\n"
+     << "  --version      Print version information\n"
+     << "  --help         Print this help\n";
+ }
 
-        while (true) {
-            std::string text_input;
-            std::cout << "\nEnter text to speak: ";
-            std::getline(std::cin, text_input);
+ void print_version() {
+     std::cout << "DIPPO: Speech Synthesiser version 0.5.0\n";
+ }
 
-            if (text_input.empty() || text_input == "quit" || text_input == "exit") {
-                std::cout << "Goodbye!" << std::endl;
-                break;
-            }
+ int main(int argc, char* argv[]) {
+     Dictionary voiceDict;
+     Synthesizer engine;
 
-            // Preprocess the text using our C++ version
-            std::string processed_text = preprocess_text(text_input);
+     bool usePsola = false;
+     float tempo = 1.5f;
+     std::string textInput;
 
-            std::cout << "Input text: \"" << text_input << "\"" << std::endl;
-            std::cout << "Processed Text: \"" << processed_text << "\"" << std::endl;
+     for (int i = 1; i < argc; ++i) {
+         const std::string arg = argv[i];
 
-            m_engine.speak(processed_text, &m_voiceDict, 1.5f);
-        }
-    } else {
-        // Process command line arguments
-        std::string text_input = "";
-        for (int i = 1; i < argc; ++i) {
-            if (i > 1) text_input += " ";
-            text_input += argv[i];
-        }
+         if (arg == "--help") {
+             print_help();
+             return 0;
+         } else if (arg == "--version") {
+             print_version();
+             return 0;
+         } else if (arg == "--psola") {
+             usePsola = true;
+         } else if (arg == "--tempo") {
+             if (i + 1 >= argc) {
+                 std::cerr << "Error: " << arg << " requires a value.\n";
+                 return 1;
+             }
 
-        // Preprocess the text using our C++ version
-        std::string processed_text = preprocess_text(text_input);
+             try {
+                 std::size_t parsed = 0;
+                 tempo = std::stof(argv[++i], &parsed);
+                 if (parsed != std::string(argv[i]).size() || tempo <= 0.0f) {
+                     throw std::invalid_argument("invalid tempo");
+                 }
+             } catch (const std::exception&) {
+                 std::cerr << "Error: tempo must be a positive number.\n";
+                 return 1;
+             }
+         } else {
+             if (!textInput.empty()) {
+                 textInput += ' ';
+             }
+             textInput += arg;
+         }
+     }
 
-        std::cout << "Input text: \"" << text_input << "\"" << std::endl;
-        std::cout << "Processed Text: \"" << processed_text << "\"" << std::endl;
+     if (textInput.empty()) {
+         print_help();
+         return 1;
+     }
 
-        m_engine.speak(processed_text, &m_voiceDict, 1.5f);
-    }
+     std::cout << "Mode: " << (usePsola ? "PSOLA" : "OLA") << '\n'
+     << "Tempo: " << tempo << '\n'
+     << "Input text: \"" << textInput << "\"\n";
 
-    return 0;
-}
+     engine.speak(textInput, &voiceDict, tempo, usePsola);
+     return 0;
+ }
+

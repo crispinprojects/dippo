@@ -2,8 +2,10 @@
 CXX = g++
 CXXFLAGS = -std=c++20 -Wall -Wextra -O2 -pthread
 TARGET = dippo
-SOURCES = main.cpp g2p_engine.cpp diphone.cpp synthesizer.cpp text_processor.cpp
+SOURCES = main.cpp g2p_engine.cpp diphone.cpp synthesizer.cpp
+SOURCES = main.cpp g2p_engine.cpp diphone.cpp synthesizer.cpp
 OBJECTS = $(SOURCES:.cpp=.o)
+
 
 # Default target
 all: $(TARGET)

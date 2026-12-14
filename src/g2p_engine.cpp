@@ -236,21 +236,44 @@ std::vector<std::string> Dictionary::buildDiphoneList(const std::vector<std::str
 }
 
 //predictA to predictZ decision tree model
+
+/**
+ * @brief Predict phoneme based on character and context
+ *
+ * predictA to predictZ are decision tree models derived from my
+ * CART-Based Grapheme-to-Phoneme (G2P) Rule Generator & Tester project
+ * https://github.com/crispinprojects/g2p-rule-generator
+ *
+ * This function uses the predict functions to determine the appropriate phoneme for a given character,
+ * taking into account its surrounding characters.
+ *
+ * @param p Previous character
+ * @param c Current character
+ * @param n Next character
+ * @param nn Character after next
+ * @param nnn Character two positions after next
+ * @return std string
+ */
 std::string Dictionary::predictA(char p, char c, char n, char nn, char nnn) {
-	(void)p; (void)c; (void)n; (void)nn; (void)nnn; // Suppress unused parameter warnings
-    // 1. Terminal Magic E (Lake, Bake, Fate, Ale)
-    if (n != '_' && nn == 'e' && nnn == '_') return "ey";
+    (void)p;
+    (void)c;
 
-    // 2. Common Vowel Neighbors (handled mostly by post-processor, but good for backup)
-    if (n == 'i' || n == 'y') return "ey";
-    if (n == 'r' || n == 'h' || n == 'w') return "aa";
+    // Long A: a + consonant + final e, as in cake and name.
+    if (n != '_' && nn == 'e' && nnn == '_') {
+        return "ey";
+    }
 
-    // 3. The "Alex/Apple" logic
-    if (n == 'l' || n == 'p' || n == 'c' || n == 'd') return "ae";
+    // Common ar pattern: car, star.
+    if (n == 'r') {
+        return "aa";
+    }
 
-    // 4. Fallback
+    // Short-A fallback: cat, bag, map.
+    // Removed the old n == 'b'/'d'/'g' -> "ah" rule:
+    // it made words such as bag sound like bug.
     return "ae";
 }
+
 
 
 std::string Dictionary::predictB(char p, char c, char n, char nn, char nnn) {
@@ -274,50 +297,31 @@ std::string Dictionary::predictD(char p, char c, char n, char nn, char nnn) {
 
 
 std::string Dictionary::predictE(char p, char c, char n, char nn, char nnn) {
-    (void)p; (void)c; (void)n; (void)nn; (void)nnn; // Suppress unused parameter warnings
-    if (n == '_') return "silent"; // silence
-    if (n == '\'') return "ah";
-    if (n == '(') return "ah";
-    if (n == 'a') return "iy";
-    if (n == 'd') return "ah";
-    if (n == 'e') return "iy";
-    if (n == 'i') return "er";
-    if (n == 'o') return "iy";
-    if (n == 'r') return "er";
-    if (n == 'u') return "ah";
-    if (n == 'w') return "ah";
-    if (n == 'y') return "iy";
-    
-    // Fix for final 'o' in words like "hello"
-    if (c == 'o' && n == '_') return "ow";
-    
-    // Handle case where 'e' should be 'ah' in specific contexts
-    if (p == 'h' && n == 'l') return "ah";
-    
-    if (p == 'c') return "ah";
-    if (p == 'e') return "iy";
-    if (p == 'g') return "er";
-    if (p == 'i') return "iy";
-    if (p == 'k') return "ah";
-    if (p == 'l') return "ah";
-    if (p == 'n') return "ah";
-    if (p == 'o') return "er";
-    if (p == 't') return "ah";
-    if (p == 'v') return "er";
-    if (p == 'y') return "er";
-    if (p == 'z') return "ah";
-    
-    if (nn == '\'') return "er";
-    if (nn == '(') return "er";
-    if (nn == '1') return "ah";
-    if (nn == 'm') return "er";
-    if (nn == 'n') return "iy";
-    if (nn == 's') return "ah";
-    if (nn == 'u') return "ah";
-    if (nn == 'v') return "er";
-    if (nn == 'w') return "er";
-    if (nn == 'y') return "iy";
-    
+    (void)c;
+    //(void)nn;
+    (void)nnn;
+
+    // Final e is commonly silent: make, these.
+    if (n == '_') {
+        return "silent";
+    }
+
+    // In yes and yellow, the e after initial y is usually short e.
+    if (p == 'y') {
+        return "eh";
+    }
+
+    // Magic-E before r: here, mere, severe
+    if (n == 'r' && nn == 'e' && nnn == '_') {
+        return "iy";
+    }
+    // Common r-controlled e: her, term.
+    if (n == 'r') {
+        return "er";
+    }
+
+    // Short-E fallback: bed, ten, yes, yellow.
+    (void)p;
     return "eh";
 }
 
@@ -333,27 +337,20 @@ std::string Dictionary::predictG(char p, char c, char n, char nn, char nnn) {
 }
 
 std::string Dictionary::predictH(char p, char c, char n, char nn, char nnn) {
-	(void)p; (void)c; (void)n; (void)nn; (void)nnn; // Suppress unused parameter warnings
-    if (n == 'a') return "hh";
-    if (n == 'o') return "hh";
-    if (n == 'u') return "hh";
-    if (p == 'a') return "hh";
-    if (p == 'd') return "hh";
-    if (p == 'e') return "hh";
-    if (p == 'g') return "hh";
-    if (p == 'k') return "hh";
-    if (p == 'l') return "hh";
-    if (p == 'n') return "hh";
-    if (p == 'o') return "hh";
-    if (p == 'r') return "hh";
-    if (p == 'w') return "hh";
-    if (nn == 'b') return "hh";
-    if (nn == 'f') return "hh";
-    if (nn == 'g') return "hh";
-    if (nn == 'l') return "hh";
-    if (nn == 'm') return "hh";
-    if (nn == 'u') return "hh";
-    return "silent";
+    (void)c;
+    (void)nn;
+    (void)nnn;
+
+    // In these common digraphs, h is not a separate /hh/ sound.
+    // The preceding letter's rule or a grapheme rule should handle the pair.
+    if (p == 'c' || p == 's' || p == 't') return "silent";
+
+    // Some common wh spellings do not pronounce h separately.
+    if (p == 'w') return "silent";
+
+    // Pronounced-h fallback: hat, ahead, the.
+    (void)n;
+    return "hh";
 }
 
 std::string Dictionary::predictI(char p, char c, char n, char nn, char nnn) {
@@ -430,11 +427,17 @@ std::string Dictionary::predictS(char p, char c, char n, char nn, char nnn) {
     return "s";
 }
 
+
 std::string Dictionary::predictT(char p, char c, char n, char nn, char nnn) {
-	(void)p; (void)c; (void)n; (void)nn; (void)nnn; // Suppress unused parameter warnings
-    if (n == 'c') return "ch";
+    (void)p;
+    (void)c;
+    (void)nn;
+    (void)nnn;
+
+    // This retains your existing treatment of "th".
+    // It does not distinguish the sounds in thin and this.
     if (n == 'h') return "th";
-    if (nn == 'h') return "ch";
+
     return "t";
 }
 
@@ -461,10 +464,30 @@ std::string Dictionary::predictX(char p, char c, char n, char nn, char nnn) {
 }
 
 std::string Dictionary::predictY(char p, char c, char n, char nn, char nnn) {
-	(void)p; (void)c; (void)n; (void)nn; (void)nnn; // Suppress unused parameter warnings
-    if (n == '_') return "iy"; // 'y' at the end of a word (happy) -> iy
-    if (p == '_') return "y";  // 'y' at the start (yellow) -> y
-    return "ay";               // 'y' in the middle (fly/cycle) -> ay
+    (void)c;
+
+    // Initial y is consonantal: yes, yellow.
+    if (p == '_') {
+        return "y";
+    }
+
+    // The y in the common -ycle spelling is /ay/: cycle.
+    if (n == 'c' && nn == 'l' && nnn == 'e') {
+        return "ay";
+    }
+
+    if (n == '_') {
+        // Common final -ay: day, play.
+        if (p == 'a') {
+            return "ey";
+        }
+
+        // Common final -y after a consonant: happy, city, my.
+        return "iy";
+    }
+
+    // Medial y is variable; retain the existing fallback for this test.
+    return "ay";
 }
 
 
@@ -480,143 +503,7 @@ std::string Dictionary::predictZ(char p, char c, char n, char nn, char nnn) {
  * @return A vector containing the generated diphone sequence.
  * @details manual diphone sequence lookup, followed by trained decision tree model.
  */
-std::vector<std::string> Dictionary::transcribeWordDecisionTree(const std::string& word)
-{
-    // 1. CLEANING & PRE-PROCESSING
-    std::string cleaned = word;
-    std::transform(cleaned.begin(), cleaned.end(), cleaned.begin(), ::tolower);
-    
-    // Remove extra spaces and trim
-    cleaned.erase(cleaned.begin(), std::find_if(cleaned.begin(), cleaned.end(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }));
-    cleaned.erase(std::find_if(cleaned.rbegin(), cleaned.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }).base(), cleaned.end());
 
-    if (cleaned.empty()) return std::vector<std::string>();
-
-    // Handle abbreviations
-    if (cleaned == "mr") cleaned = "mister";
-    else if (cleaned == "mrs") cleaned = "missus";
-
-    // 2. THE GOLDEN EXCEPTIONS (The Hand-Crafted "Perfect" sounds)
-    // Check your manual overrides first.
-
-    if (m_data.find(cleaned) != m_data.end()) {
-        return m_data[cleaned];
-        //return buildDiphoneList(m_data[cleaned]);
-    }
-
-    // 3. THE GENERATIVE MODEL (The Trained Decision Tree)
-
-    std::string w = "_" + cleaned + "___";
-    std::vector<std::string> phonemes;
-
-    for (size_t i = 1; i < w.length() - 3; ++i) {
-        char p   = w[i-1];
-        char c   = w[i];
-        char n   = w[i+1];
-        char nn  = w[i+2];
-        char nnn = w[i+3];
-        std::string p_out = "";
-
-        switch(c) {
-        case 'a': p_out = predictA(p, c, n, nn,nnn); break;
-        case 'b': p_out = predictB(p, c, n, nn,nnn); break;
-        case 'c': p_out = predictC(p, c, n, nn,nnn); break;
-        case 'd': p_out = predictD(p, c, n, nn,nnn); break;
-        case 'e': p_out = predictE(p, c, n, nn,nnn); break;
-        case 'f': p_out = predictF(p, c, n, nn,nnn); break;
-        case 'g': p_out = predictG(p, c, n, nn,nnn); break;
-        case 'h': p_out = predictH(p, c, n, nn,nnn); break;
-        case 'i': p_out = predictI(p, c, n, nn,nnn); break;
-        case 'j': p_out = predictJ(p, c, n, nn,nnn); break;
-        case 'k': p_out = predictK(p, c, n, nn,nnn); break;
-        case 'l': p_out = predictL(p, c, n, nn,nnn); break;
-        case 'm': p_out = predictM(p, c, n, nn,nnn); break;
-        case 'n': p_out = predictN(p, c, n, nn,nnn); break;
-        case 'o': p_out = predictO(p, c, n, nn,nnn); break;
-        case 'p': p_out = predictP(p, c, n, nn,nnn); break;
-        case 'q': p_out = predictQ(p, c, n, nn,nnn); break;
-        case 'r': p_out = predictR(p, c, n, nn,nnn); break;
-        case 's': p_out = predictS(p, c, n, nn,nnn); break;
-        case 't': p_out = predictT(p, c, n, nn,nnn); break;
-        case 'u': p_out = predictU(p, c, n, nn,nnn); break;
-        case 'v': p_out = predictV(p, c, n, nn,nnn); break;
-        case 'w': p_out = predictW(p, c, n, nn,nnn); break;
-        case 'x': p_out = predictX(p, c, n, nn,nnn); break;
-        case 'y': p_out = predictY(p, c, n, nn,nnn); break;
-        case 'z': p_out = predictZ(p, c, n, nn,nnn); break;
-        default:
-            if (m_consonantMap.find(c) != m_consonantMap.end()) 
-                p_out = m_consonantMap[c];
-            break;
-        }
-
-        if (!p_out.empty() && p_out != "silent") {
-            phonemes.push_back(p_out);
-        }
-    }
-    
-
-	// ---  VOWEL TEAM ---
-// scan the original word to find letter pairs and force the correct phoneme
-	std::vector<std::string> finalPhonemes;
-	for (size_t i = 0; i < cleaned.length(); ++i) {
-		if (i + 1 < cleaned.length()) {
-			std::string pair = cleaned.substr(i, 2);
-
-			// Handle all vowel teams that need special attention
-			if (pair == "ee" || pair == "ea") {
-				finalPhonemes.push_back("iy"); // Queen, Eat
-				i++; // Skip the next letter
-			} else if (pair == "oa") {
-				finalPhonemes.push_back("ow"); // Boat, Joan
-				i++;
-			} else if (pair == "ai") {
-				finalPhonemes.push_back("ey"); // Rain
-				i++;
-			} else if (pair == "oo") {
-				finalPhonemes.push_back("uw"); // Moon
-				i++;
-			} else if (pair == "th") {
-				finalPhonemes.push_back("th"); // Thin
-				i++;
-			} else if (pair == "sh") {
-				finalPhonemes.push_back("sh"); // Ship
-				i++;
-			} else {
-				// If no pair, use the phoneme predicted by the tree
-				if (i < phonemes.size()) finalPhonemes.push_back(phonemes[i]);
-			}
-		} else {
-			// Handle last character - make sure we handle 'o' correctly  
-			if (i < phonemes.size()) {
-				finalPhonemes.push_back(phonemes[i]);
-			}
-		}
-	}
-    
-    phonemes = finalPhonemes;
-
-    // 4. CLEAN-UP (Deduplication)
-    for (size_t i = 0; i < phonemes.size() - 1; ++i) {
-        if (phonemes[i] == phonemes[i+1]) {
-            phonemes.erase(phonemes.begin() + i);
-            i--;
-        }
-    }
-
-    //return buildDiphoneList(phonemes);
-    std::vector<std::string> result = buildDiphoneList(phonemes);
-    std::cout << "Word: " << word << " Phonemes: ";
-    for (const auto& phoneme : result) {
-    std::cout << phoneme << " ";
-    }
-    std::cout << std::endl;      
-    return result;
-}
 
 /**
  * @brief Normalizes an integer day into its ordinal word form.
@@ -642,6 +529,7 @@ std::string Dictionary::getOrdinalStr(int day)
 
     return ""; // Return empty if date is invalid
 }
+
 
 /**
  * @brief Converts an integer day into its cardinal word form for speech
@@ -669,17 +557,6 @@ std::string Dictionary::getCardinalStr(int number)
 
     return ""; // Return empty if date is invalid
 }
-
-/**
- * @brief Converts a QDate.
- * @return A formatted string like "tuesday twenty-fourth february"
- */
-// std::string Dictionary::getDatePhrase(const std::tm& date)
-// {
-//     // Note: This would need to be adapted to work with std::tm
-//     // For now, we'll just return a placeholder
-//     return "tuesday twenty-fourth february";
-// }
 
 /**
  * @brief Converts a 24-hour time into a natural language phrase.
@@ -719,4 +596,171 @@ std::string Dictionary::getTimePhrase(int hour, int minute, bool isAllDay)
     }
 
     return timePhrase;
+}
+
+
+/**
+ * @brief Grapheme-to-Phoneme (G2P) model.
+ * @param word The input string to be synthesized.
+ * @return A vector containing the generated diphone sequence.
+ * @details manual diphone sequence lookup, followed by trained decision tree model.
+ */
+std::vector<std::string> Dictionary::transcribeWordDecisionTree(const std::string& word)
+{
+    // 1. Clean and lowercase the input safely.
+    std::string cleaned = word;
+    std::transform(
+        cleaned.begin(), cleaned.end(), cleaned.begin(),
+                   [](unsigned char ch) {
+                       return static_cast<char>(std::tolower(ch));
+                   });
+    cleaned.erase(
+        cleaned.begin(),
+                  std::find_if(cleaned.begin(), cleaned.end(),
+                               [](unsigned char ch) { return !std::isspace(ch); }));
+    cleaned.erase(
+        std::find_if(cleaned.rbegin(), cleaned.rend(),
+                     [](unsigned char ch) { return !std::isspace(ch); }).base(),
+                  cleaned.end());
+
+    if (cleaned.empty()) {
+        return {};
+    }
+
+    // 2. Handle abbreviations.
+    if (cleaned == "mr") {
+        cleaned = "mister";
+    } else if (cleaned == "mrs") {
+        cleaned = "missus";
+    }
+
+    // 3. Return a manually specified pronunciation if available.
+    const auto lexiconEntry = m_data.find(cleaned);
+    if (lexiconEntry != m_data.end()) {
+        return lexiconEntry->second;
+    }
+
+    // 4. Multi-letter grapheme table (list longest patterns first: 3 -> 2).
+    // Using a plain array lets the compiler count the entries automatically.
+    struct GraphemeRule {
+        std::string_view pattern;
+        std::string_view phoneme;
+    };
+
+    static constexpr GraphemeRule kGraphemeRules[] = {
+        // 3-letter patterns
+        {"igh", "ay"}, // night, light
+
+        // 2-letter standard digraphs
+        {"ee",  "iy"},
+        {"ea",  "iy"},
+        {"oa",  "ow"},
+        {"ai",  "ey"},
+        {"oo",  "uw"},
+        {"th",  "th"},
+        {"sh",  "sh"},
+        {"ch",  "ch"},
+        {"oi",  "oy"},
+        {"oy",  "oy"},
+        {"aw",  "ao"},
+        {"au",  "ao"}
+    };
+
+    // Padding supplies boundary context for the single-letter prediction methods.
+    const std::string w = "_" + cleaned + "___";
+    std::vector<std::string> phonemes;
+
+    const auto predictLetter = [this, &w](std::size_t i) -> std::string {
+        const char p   = w[i - 1];
+        const char c   = w[i];
+        const char n   = w[i + 1];
+        const char nn  = w[i + 2];
+        const char nnn = w[i + 3];
+        switch (c) {
+            case 'a': return predictA(p, c, n, nn, nnn);
+            case 'b': return predictB(p, c, n, nn, nnn);
+            case 'c': return predictC(p, c, n, nn, nnn);
+            case 'd': return predictD(p, c, n, nn, nnn);
+            case 'e': return predictE(p, c, n, nn, nnn);
+            case 'f': return predictF(p, c, n, nn, nnn);
+            case 'g': return predictG(p, c, n, nn, nnn);
+            case 'h': return predictH(p, c, n, nn, nnn);
+            case 'i': return predictI(p, c, n, nn, nnn);
+            case 'j': return predictJ(p, c, n, nn, nnn);
+            case 'k': return predictK(p, c, n, nn, nnn);
+            case 'l': return predictL(p, c, n, nn, nnn);
+            case 'm': return predictM(p, c, n, nn, nnn);
+            case 'n': return predictN(p, c, n, nn, nnn);
+            case 'o': return predictO(p, c, n, nn, nnn);
+            case 'p': return predictP(p, c, n, nn, nnn);
+            case 'q': return predictQ(p, c, n, nn, nnn);
+            case 'r': return predictR(p, c, n, nn, nnn);
+            case 's': return predictS(p, c, n, nn, nnn);
+            case 't': return predictT(p, c, n, nn, nnn);
+            case 'u': return predictU(p, c, n, nn, nnn);
+            case 'v': return predictV(p, c, n, nn, nnn);
+            case 'w': return predictW(p, c, n, nn, nnn);
+            case 'x': return predictX(p, c, n, nn, nnn);
+            case 'y': return predictY(p, c, n, nn, nnn);
+            case 'z': return predictZ(p, c, n, nn, nnn);
+            default: {
+                const auto it = m_consonantMap.find(c);
+                return it != m_consonantMap.end() ? it->second : std::string();
+            }
+        }
+    };
+
+    // 5. Scan spelling and emit phonemes.
+    for (std::size_t i = 0; i < cleaned.size();) {
+        std::string output;
+        std::size_t lettersConsumed = 1;
+
+        // Contextual 2-letter exceptions (bread/head/dead and oar/boar)
+        // if (i + 2 < cleaned.size() && cleaned.compare(i, 2, "ea") == 0 &&
+        //     (cleaned[i + 2] == 'd' || cleaned[i + 2] == 't')) {
+        //     output = "eh";
+        // lettersConsumed = 2;
+        // }
+
+        if (i + 2 < cleaned.size() && cleaned.compare(i, 2, "ea") == 0 &&
+            (cleaned[i + 2] == 'd' || cleaned[i + 2] == 't') &&
+            cleaned != "read" && cleaned != "bead" && cleaned != "lead" &&
+            cleaned != "beat" && cleaned != "heat" && cleaned != "meat" &&
+            cleaned != "seat" && cleaned != "neat" && cleaned != "treat") {
+            output = "eh";
+        lettersConsumed = 2;
+            }
+            else if (i + 2 < cleaned.size() && cleaned.compare(i, 3, "oar") == 0) {
+                output = "ao";
+                lettersConsumed = 2; // Consumes "oa", leaving 'r' for the next step
+            } else {
+                // Check the lookup table
+                for (const auto& rule : kGraphemeRules) {
+                    if (i + rule.pattern.size() <= cleaned.size() &&
+                        cleaned.compare(i, rule.pattern.size(), rule.pattern) == 0) {
+                        output = std::string(rule.phoneme);
+                    lettersConsumed = rule.pattern.size();
+                    break;
+                        }
+                }
+            }
+
+            // Single-letter fallback
+            if (lettersConsumed == 1) {
+                if (cleaned[i] == 'y' && i == cleaned.size() - 1 &&
+                    cleaned.substr(0, i).find_first_of("aeiou") == std::string::npos) {
+                    output = "ay"; // fly, cry, sky
+                    } else {
+                        output = predictLetter(i + 1);
+                    }
+            }
+
+            if (!output.empty() && output != "silent") {
+                phonemes.push_back(output);
+            }
+
+            i += lettersConsumed;
+    }
+
+    return buildDiphoneList(phonemes);
 }
