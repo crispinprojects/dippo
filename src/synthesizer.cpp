@@ -28,9 +28,9 @@ Synthesizer::Synthesizer() {
  * @param dict Pointer to the Dictionary instance for diphone lookup or generation.
  * @param tempo Tempo factor (value between 1.0 – 2.0 where 10 = 1.0).
  */
-void Synthesizer::speak(const std::string &text, Dictionary *dict, float tempo, bool usePsola)
+void Synthesizer::speak(const std::string &text, Dictionary *dict, float tempo, bool usePsola, bool debug)
 {
-    if(usePsola) std::cout<<"Using PSOLA"<<std::endl;
+    if (usePsola) std::cout << "Using PSOLA" << std::endl;
 
     std::vector<std::string> tokens;
     std::string currentWord;
@@ -58,12 +58,29 @@ void Synthesizer::speak(const std::string &text, Dictionary *dict, float tempo, 
     std::vector<std::string> allDiphones;
     for (const std::string &token : tokens) {
         if (token == "<PAUSE>") {
-            // Insert two silence diphones (~180-220 ms pause) at punctuation boundaries
+            if (debug) {
+                std::cout << "[PAUSE]   <PAUSE> -> pau_pau pau_pau\n";
+            }
             allDiphones.push_back("pau_pau");
             allDiphones.push_back("pau_pau");
             continue;
         }
+
         auto diphones = dict->transcribeWordDecisionTree(token);
+
+        if (debug) {
+            const char* sourceTag = dict->isInLexicon(token) ? "[LEXICON]" : "[G2P]    ";
+            std::cout << sourceTag << " \"" << token << "\" -> ";
+            for (const auto& d : diphones) {
+                std::cout << d;
+                if (!Diphone::findDiphoneEntry(d.c_str())) {
+                    std::cout << "(MISSING!)";
+                }
+                std::cout << ' ';
+            }
+            std::cout << '\n';
+        }
+
         allDiphones.insert(allDiphones.end(), diphones.begin(), diphones.end());
     }
 

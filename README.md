@@ -181,6 +181,31 @@ The word "London"  is not in the dictionary and so is an unknown word. Use the p
 ./dippo "visit London" --psola --tempo 1.7
 ```
 
+4. **Using debug**
+
+```
+./dippo "Bring warm clothes for the cold weather" --psola --tempo 1.7 --debug
+```
+
+The debug argument provides a print of the mapping of words to diphones in a sentence. Below is the console output for the test above.
+
+```
+Mode: PSOLA
+Tempo: 1.7
+Input text: "Bring warm clothes for the cold weather"
+Using PSOLA
+[G2P]     "bring" -> pau_b b_r r_ih ih_ng ng_pau 
+[G2P]     "warm" -> pau_w w_ao ao_r r_m m_pau 
+[LEXICON] "clothes" -> pau_k k_l l_ow ow_dh dh_z z_pau 
+[G2P]     "for" -> pau_f f_ao ao_r r_pau 
+[LEXICON] "the" -> pau_dh dh_ah ah_ah ah_pau 
+[G2P]     "cold" -> pau_k k_ow ow_l l_d d_pau 
+[LEXICON] "weather" -> pau_w w_eh eh_dh dh_uh uh_r r_pau 
+Audio saved to diphone_out.wav
+Playing audio in background...
+Playing WAVE 'diphone_out.wav' : Signed 16 bit Little Endian, Rate 16000 Hz, Mono
+```
+
 ## Speak Calendar
 
 The dippo code base is used in the Gtk4 [Speak Calendar](https://github.com/crispinprojects/speakcalendar) project.

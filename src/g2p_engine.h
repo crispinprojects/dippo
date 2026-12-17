@@ -21,6 +21,9 @@ public:
 
     std::vector<std::string> transcribeWordDecisionTree(const std::string& word);
 
+    bool isInLexicon(const std::string& word) const;
+
+
 private:
     std::map<std::string, std::vector<std::string>> m_data;
     std::map<char, std::string> m_consonantMap;

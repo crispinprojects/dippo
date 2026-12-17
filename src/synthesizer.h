@@ -17,12 +17,9 @@ class Synthesizer {
 public:
     explicit Synthesizer();
 
-    // The main vocoder logic
+    // main vocoder logic
     std::vector<int16_t> vocoder(const std::vector<std::string> &diphones, float tempoFactor);
-    //void speak(const std::string &text, Dictionary *dict, float tempo);
-    void speak(const std::string &text, Dictionary *dict, float tempo, bool usePsola = false);
-
-
+    void speak(const std::string &text, Dictionary *dict, float tempo, bool usePsola = false, bool debug = false);
     std::vector<int16_t> vocoderPsola(const std::vector<std::string>& diphones, float tempoFactor);
 
 private:
@@ -31,12 +28,8 @@ private:
     void saveAndPlay(const std::vector<int16_t> &buffer);
 
     // PSOLA
-    //constexpr int kSampleRate = 16000;
-    //constexpr double kPi = 3.14159265358979323846;
-
-    int refineEpoch(const int16_t* data, int candidate, int minBound, int maxBound, int searchRadius);
+      int refineEpoch(const int16_t* data, int candidate, int minBound, int maxBound, int searchRadius);
     std::vector<int> extractPitchMarks(const int16_t* data, int numSamples, int minPeriod = 55, int maxPeriod = 200);
-    //std::vector<float> buildIntonationContour(std::size_t numDiphones);
     std::vector<float> buildIntonationContour(const std::vector<std::string>& diphones);
 };
 

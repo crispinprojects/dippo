@@ -4,7 +4,6 @@
   */
  #include <iostream>
  #include <string>
- #include <vector>
  #include <stdexcept>
 
  #include "g2p_engine.h"
@@ -15,10 +14,11 @@
      << "Dippo - diphone speech synthesiser\n"
      << "Usage: dippo \"Phrase Text\" [options]\n"
      << "Options:\n"
-     << "  --tempo VALUE  Set tempo (default: 1.5)\n"
-     << "  --psola        Use the PSOLA algorithm\n"
-     << "  --version      Print version information\n"
-     << "  --help         Print this help\n";
+     << "  --tempo VALUE   Set tempo (default: 1.5)\n"
+     << "  --psola         Use the PSOLA algorithm\n"
+     << "  --debug         Print lexicon/G2P and diphone diagnostics\n"
+     << "  --version       Print version information\n"
+     << "  --help          Print this help\n";
  }
 
  void print_version() {
@@ -30,7 +30,9 @@
      Synthesizer engine;
 
      bool usePsola = false;
+     bool debug = false;
      float tempo = 1.5f;
+
      std::string textInput;
 
      for (int i = 1; i < argc; ++i) {
@@ -42,9 +44,14 @@
          } else if (arg == "--version") {
              print_version();
              return 0;
-         } else if (arg == "--psola") {
+         }
+         else if (arg == "--psola") {
              usePsola = true;
-         } else if (arg == "--tempo") {
+         }
+         else if (arg == "--debug") {
+            debug = true;
+         }
+         else if (arg == "--tempo") {
              if (i + 1 >= argc) {
                  std::cerr << "Error: " << arg << " requires a value.\n";
                  return 1;
@@ -72,12 +79,10 @@
          print_help();
          return 1;
      }
-
      std::cout << "Mode: " << (usePsola ? "PSOLA" : "OLA") << '\n'
      << "Tempo: " << tempo << '\n'
      << "Input text: \"" << textInput << "\"\n";
-
-     engine.speak(textInput, &voiceDict, tempo, usePsola);
+      engine.speak(textInput, &voiceDict, tempo, usePsola, debug);
      return 0;
  }
 
